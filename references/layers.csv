@@ -1,0 +1,66 @@
+group,layer,color_name,aci,linetype,lineweight_mm,description
+floor-plan,A-WALL-CUT,White,7,Continuous,0.50,Walls cut by the plan plane
+floor-plan,A-WALL,White,7,Continuous,0.30,Walls beyond / uncut wall outlines
+floor-plan,A-COLUMN,Red,1,Continuous,0.50,Structural columns
+floor-plan,A-BEAM,Red,1,Continuous,0.35,Beams
+floor-plan,A-DOOR,Yellow,2,Continuous,0.25,Door leaves and frames
+floor-plan,A-DOOR-SWING,Yellow,2,Continuous,0.18,Door swing arcs
+floor-plan,A-WINDOW,Cyan,4,Continuous,0.25,Window frames
+floor-plan,A-GLASS,Cyan,4,Continuous,0.18,Glazing lines
+floor-plan,A-FURNITURE,Green,3,Continuous,0.25,Furniture in plan
+floor-plan,A-FIXTURES,Orange,30,Continuous,0.18,Sanitary / kitchen fixtures
+floor-plan,A-HATCH,Light Grey,9,Continuous,0.10,Hatches and patterns
+floor-plan,A-DIMENSIONS,Red,1,Continuous,0.18,Dimensions
+floor-plan,A-TEXT,White,7,Continuous,0.18,Room names and notes
+floor-plan,A-CENTERLINE,Cyan,4,CENTER,0.13,Centre lines
+floor-plan,A-HIDDEN,Grey,8,HIDDEN,0.13,Hidden / existing elements
+furniture,F-BED,Green,3,Continuous,0.25,Beds
+furniture,F-SOFA,Green,3,Continuous,0.25,Sofas and seating
+furniture,F-DINING,Green,3,Continuous,0.25,Dining tables and chairs
+furniture,F-WARDROBE,Green,3,Continuous,0.25,Wardrobes
+furniture,F-KITCHEN,Orange,30,Continuous,0.25,Kitchen counters and units
+furniture,F-TV-UNIT,Green,3,Continuous,0.18,TV units
+furniture,F-STORAGE,Grey,8,Continuous,0.18,Storage units
+furniture,F-LOOSE-FURN,Green,3,Continuous,0.18,Loose furniture
+electrical,E-LIGHT,Magenta,6,Continuous,0.18,General light points
+electrical,E-CEILING-LIGHT,Magenta,6,Continuous,0.18,Ceiling lights
+electrical,E-DOWNLIGHT,Magenta,6,Continuous,0.18,Downlights
+electrical,E-PENDANT,Magenta,6,Continuous,0.18,Pendant lights
+electrical,E-FAN,Yellow,2,Continuous,0.18,Fan points
+electrical,E-SWITCH,Yellow,2,Continuous,0.18,Switches
+electrical,E-SOCKET,Yellow,2,Continuous,0.18,Sockets
+electrical,E-AC-POINT,Cyan,4,Continuous,0.18,AC points
+electrical,E-WIRING,Yellow,2,Continuous,0.13,Wiring / circuit runs
+electrical,E-TEXT,White,7,Continuous,0.18,Electrical legend and notes
+plumbing,P-COLD-WATER,Cyan,4,Continuous,0.25,Cold water supply
+plumbing,P-HOT-WATER,Red,1,Continuous,0.25,Hot water supply
+plumbing,P-DRAINAGE,Blue,5,Continuous,0.30,Drainage / waste
+plumbing,P-SOIL-PIPE,Blue,5,HIDDEN,0.18,Soil pipes (concealed)
+plumbing,P-FIXTURES,Orange,30,Continuous,0.18,Plumbing fixtures
+section,S-WALL-CUT,White,7,Continuous,0.50,Walls cut in section
+section,S-SLAB,White,7,Continuous,0.50,Slabs cut in section
+section,S-DOORW,Yellow,2,Continuous,0.25,Doors and windows in section
+section,S-FURNITURE,Green,3,Continuous,0.25,Furniture in section
+section,S-HATCH,Grey,8,Continuous,0.10,Section hatches
+section,S-DIM,Red,1,Continuous,0.18,Section dimensions
+section,S-TEXT,White,7,Continuous,0.18,Section text
+elevation,EL-WALL,White,7,Continuous,0.35,Wall outlines in elevation
+elevation,EL-PANEL,Grey,8,Continuous,0.25,Panelling / cladding
+elevation,EL-DOORWIN,Yellow,2,Continuous,0.25,Doors and windows in elevation
+elevation,EL-CABINET,Green,3,Continuous,0.25,Cabinetry
+elevation,EL-GLASS,Cyan,4,Continuous,0.18,Glass
+elevation,EL-HATCH,Grey,8,Continuous,0.10,Elevation hatches
+elevation,EL-DIM,Red,1,Continuous,0.18,Elevation dimensions
+elevation,EL-TEXT,White,7,Continuous,0.18,Elevation text
+rcp,RCP-CEILING,Magenta,6,Continuous,0.25,Ceiling outline
+rcp,RCP-DROP,Magenta,6,Continuous,0.30,Ceiling drops / bulkheads
+rcp,RCP-LIGHT,Yellow,2,Continuous,0.18,Ceiling light fixtures
+rcp,RCP-HVAC,Yellow,2,Continuous,0.18,HVAC grilles and diffusers
+rcp,RCP-DIM,Red,1,Continuous,0.18,RCP dimensions and levels
+general,A-GRID,Cyan,4,Continuous,0.13,Structural grid
+general,A-AXIS,Cyan,4,Continuous,0.13,Axis lines
+general,A-LEVEL,Orange,30,Continuous,0.18,Level markers
+general,A-SECTION-MARK,Cyan,4,Continuous,0.18,Section markers
+general,A-NORTH-ARROW,Yellow,2,Continuous,0.18,North arrow
+general,A-REVISION,Red,1,Continuous,0.18,Revision clouds and tags
+general,A-TITLEBLOCK,White,7,Continuous,0.18,Title block

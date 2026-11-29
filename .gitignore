@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.dxf
+*.lsp
+*.scr
+!examples/*

@@ -38,14 +38,14 @@ Full table: [references/layers.csv](references/layers.csv). Rationale and plotti
 
 ## Install
 
-Personal (all projects):
+Personal (all projects). The repo is private, so cloning needs GitHub access (for example after `gh auth login`):
 
 ```powershell
-git clone https://github.com/<you>/cad-layer-standards "$env:USERPROFILE\.claude\skills\cad-layer-standards"
+git clone https://github.com/dharmangp/cad-layer-standards "$env:USERPROFILE\.claude\skills\cad-layer-standards"
 ```
 
 ```bash
-git clone https://github.com/<you>/cad-layer-standards ~/.claude/skills/cad-layer-standards
+git clone https://github.com/dharmangp/cad-layer-standards ~/.claude/skills/cad-layer-standards
 ```
 
 Single project: clone into `<project>/.claude/skills/cad-layer-standards` instead. Restart Claude Code; the skill loads when you ask about CAD layers.

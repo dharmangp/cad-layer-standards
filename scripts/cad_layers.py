@@ -6,7 +6,11 @@ Subcommands:
   lisp   write an AutoLISP file defining the CREATELAYERS command
   scr    write an AutoCAD script (.scr) that creates the layers
   dxf    write a DXF template containing the layers (needs ezdxf)
-  audit  compare a DXF file's layers against the standard (needs ezdxf)
+  audit  compare a drawing's layers against the standard (needs ezdxf)
+  map    suggest a standard layer for each non-standard layer (writes a CSV)
+  fix    change a drawing to match the standard (layers, objects, overrides)
+
+DWG files are read and written through ODA File Converter when installed.
 
 Only the standard library is needed for list/lisp/scr.
 """
@@ -148,9 +152,254 @@ def cmd_dxf(args) -> None:
     print(f"Wrote {args.output} with {len(layers)} layers")
 
 
-def cmd_audit(args) -> int:
+def read_cad(path: str):
+    """Open a DXF, or a DWG through ODA File Converter."""
     ezdxf = need_ezdxf()
-    doc = ezdxf.readfile(args.file)
+    if not Path(path).exists():
+        sys.exit(f"File not found: {path}")
+    if path.lower().endswith(".dwg"):
+        from ezdxf.addons import odafc
+        if not odafc.is_installed():
+            sys.exit("DWG files need the free ODA File Converter "
+                     "(https://www.opendesign.com/guestfiles/oda_file_converter), "
+                     "or save the drawing as DXF from AutoCAD first.")
+        return odafc.readfile(path)
+    return ezdxf.readfile(path)
+
+
+def save_cad(doc, path: str) -> None:
+    if path.lower().endswith(".dwg"):
+        from ezdxf.addons import odafc
+        odafc.export_dwg(doc, path, replace=True)
+    else:
+        doc.saveas(path)
+
+
+# Keyword rules for suggesting where a non-standard layer belongs. Checked in
+# order, so specific rules come first. A rule matches when every keyword is the
+# start of some word in the layer name (words split on anything non-alphanumeric).
+MAP_RULES = [
+    (("DOOR", "SWING"), "A-DOOR-SWING"), (("DOOR", "ARC"), "A-DOOR-SWING"),
+    (("CEIL", "LIGHT"), "E-CEILING-LIGHT"), (("DOWNLIGHT",), "E-DOWNLIGHT"), (("PENDANT",), "E-PENDANT"),
+    (("RCP", "LIGHT"), "RCP-LIGHT"), (("RCP", "DIM"), "RCP-DIM"), (("RCP", "DROP"), "RCP-DROP"),
+    (("RCP", "HVAC"), "RCP-HVAC"), (("RCP",), "RCP-CEILING"), (("FALSE", "CEIL"), "RCP-CEILING"),
+    (("CEIL",), "RCP-CEILING"), (("BULKHEAD",), "RCP-DROP"), (("DIFFUSER",), "RCP-HVAC"),
+    (("ELEV", "WALL"), "EL-WALL"), (("ELEV", "DIM"), "EL-DIM"), (("ELEV", "TEXT"), "EL-TEXT"),
+    (("ELEV", "HATCH"), "EL-HATCH"), (("CABINET",), "EL-CABINET"), (("PANEL",), "EL-PANEL"),
+    (("SEC", "WALL"), "S-WALL-CUT"), (("SLAB",), "S-SLAB"), (("SEC", "HATCH"), "S-HATCH"),
+    (("SEC", "DIM"), "S-DIM"), (("SEC", "TEXT"), "S-TEXT"), (("SECTION", "MARK"), "A-SECTION-MARK"),
+    (("WALL", "CUT"), "A-WALL-CUT"), (("WALL",), "A-WALL"), (("COLUMN",), "A-COLUMN"), (("COL",), "A-COLUMN"),
+    (("BEAM",), "A-BEAM"), (("DOOR",), "A-DOOR"), (("GLASS",), "A-GLASS"), (("GLAZ",), "A-GLASS"),
+    (("WINDOW",), "A-WINDOW"), (("WIN",), "A-WINDOW"),
+    (("BED",), "F-BED"), (("SOFA",), "F-SOFA"), (("DINING",), "F-DINING"), (("WARDROBE",), "F-WARDROBE"),
+    (("KITCHEN",), "F-KITCHEN"), (("TV",), "F-TV-UNIT"), (("STORAGE",), "F-STORAGE"),
+    (("LOOSE",), "F-LOOSE-FURN"), (("FURN",), "A-FURNITURE"),
+    (("COLD",), "P-COLD-WATER"), (("HOT",), "P-HOT-WATER"), (("DRAIN",), "P-DRAINAGE"),
+    (("SOIL",), "P-SOIL-PIPE"), (("SANITARY",), "P-FIXTURES"), (("PLUMB",), "P-FIXTURES"),
+    (("FIXTURE",), "A-FIXTURES"),
+    (("SWITCH",), "E-SWITCH"), (("SOCKET",), "E-SOCKET"), (("FAN",), "E-FAN"), (("AC",), "E-AC-POINT"),
+    (("WIRING",), "E-WIRING"), (("WIRE",), "E-WIRING"), (("ELEC", "TEXT"), "E-TEXT"), (("LIGHT",), "E-LIGHT"),
+    (("HATCH",), "A-HATCH"), (("PATTERN",), "A-HATCH"), (("DIM",), "A-DIMENSIONS"),
+    (("GRID",), "A-GRID"), (("AXIS",), "A-AXIS"), (("LEVEL",), "A-LEVEL"), (("LVL",), "A-LEVEL"),
+    (("NORTH",), "A-NORTH-ARROW"), (("REVISION",), "A-REVISION"), (("REV",), "A-REVISION"),
+    (("TITLE",), "A-TITLEBLOCK"), (("CENTER",), "A-CENTERLINE"), (("CENTRE",), "A-CENTERLINE"),
+    (("CL",), "A-CENTERLINE"), (("HIDDEN",), "A-HIDDEN"), (("EXIST",), "A-HIDDEN"),
+    (("TEXT",), "A-TEXT"), (("TXT",), "A-TEXT"), (("NOTE",), "A-TEXT"), (("ANNO",), "A-TEXT"),
+]
+
+
+def suggest_layer(name: str) -> tuple[str, str]:
+    import re
+    words = [w for w in re.split(r"[^A-Z0-9]+", name.upper()) if w]
+    for keys, target in MAP_RULES:
+        if all(any(w.startswith(k) for w in words) for k in keys):
+            return target, "name contains " + " + ".join(keys)
+    return "", "no rule matched - choose manually or leave blank to keep"
+
+
+def layer_usage(doc) -> dict[str, int]:
+    from collections import Counter
+    from ezdxf.entities import DXFGraphic
+    return Counter(e.dxf.layer.upper() for e in doc.entitydb.values()
+                   if isinstance(e, DXFGraphic) and e.is_alive and e.dxf.hasattr("layer"))
+
+
+IGNORE_LAYERS = {"0", "DEFPOINTS"}
+
+
+def cmd_map(args) -> None:
+    doc = read_cad(args.file)
+    std = {r["layer"].upper() for r in load_layers()}
+    usage = layer_usage(doc)
+    rows = []
+    for lay in doc.layers:
+        n = lay.dxf.name
+        if n.upper() in std or n.upper() in IGNORE_LAYERS:
+            continue
+        target, reason = suggest_layer(n)
+        rows.append({"source_layer": n, "target_layer": target, "entities": usage.get(n.upper(), 0), "reason": reason})
+    out = args.output or str(Path(args.file).with_suffix("")) + "-layermap.csv"
+    with open(out, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=["source_layer", "target_layer", "entities", "reason"])
+        w.writeheader()
+        w.writerows(rows)
+    print(f"Wrote {out}: {len(rows)} non-standard layers, "
+          f"{sum(1 for r in rows if r['target_layer'])} with a suggested target.")
+    for r in rows:
+        print(f"  {r['source_layer']:<30} -> {r['target_layer'] or '(keep)':<16} {r['entities']:>6} entities  {r['reason']}")
+
+
+def read_map(path: str, std: dict) -> list[tuple[str, str]]:
+    pairs = []
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        for row in csv.DictReader(f):
+            src, dst = (row.get("source_layer") or "").strip(), (row.get("target_layer") or "").strip()
+            if not src or not dst:
+                continue
+            if dst.upper() not in std:
+                sys.exit(f"Map error: target '{dst}' for '{src}' is not a standard layer")
+            pairs.append((src, std[dst.upper()]["layer"]))
+    return pairs
+
+
+def apply_standard(layer, r) -> list[str]:
+    changes = []
+    if abs(layer.dxf.color) != r["aci"]:
+        changes.append(f"colour {abs(layer.dxf.color)}->{r['aci']}")
+        layer.color = r["aci"]  # keeps on/off state
+    if layer.dxf.hasattr("true_color"):
+        layer.dxf.discard("true_color")
+        changes.append("true colour removed")
+    want_lt = "Continuous" if r["linetype"].upper() == "CONTINUOUS" else r["linetype"].upper()
+    if layer.dxf.linetype.upper() != want_lt.upper():
+        changes.append(f"linetype {layer.dxf.linetype}->{want_lt}")
+        layer.dxf.linetype = want_lt
+    want_lw = cad_lw(r["lineweight_mm"])
+    if layer.dxf.lineweight != want_lw:
+        have = "default" if layer.dxf.lineweight < 0 else f"{layer.dxf.lineweight / 100:.2f}"
+        changes.append(f"lineweight {have}->{want_lw / 100:.2f}")
+        layer.dxf.lineweight = want_lw
+    return changes
+
+
+def cmd_fix(args) -> int:
+    import shutil
+    from ezdxf.entities import DXFGraphic
+    from ezdxf.tools.standards import setup_linetypes
+
+    src = args.file
+    doc = read_cad(src)
+    std_all = {r["layer"].upper(): r for r in load_layers()}
+    std = {r["layer"].upper(): r for r in load_layers(args.group)}
+    log: list[str] = []
+
+    # 1. linetypes the standard needs
+    have_lt = {lt.dxf.name.upper() for lt in doc.linetypes}
+    if any(r["linetype"].upper() not in have_lt for r in std.values() if r["linetype"].upper() != "CONTINUOUS"):
+        setup_linetypes(doc)
+        log.append("Loaded standard linetypes (HIDDEN, CENTER, DASHED, ...)")
+
+    def ensure_layer(r):
+        lay = doc.layers.get(r["layer"]) if doc.layers.has_entry(r["layer"]) else None
+        if lay is None:
+            lay = doc.layers.add(r["layer"])
+            apply_standard(lay, r)
+            log.append(f"Created layer {r['layer']}")
+        return lay
+
+    # 2. move entities from non-standard layers to standard ones
+    pairs: list[tuple[str, str]] = []
+    if args.map:
+        pairs = read_map(args.map, std_all)
+    elif args.auto_map:
+        for lay in list(doc.layers):
+            n = lay.dxf.name
+            if n.upper() in std_all or n.upper() in IGNORE_LAYERS:
+                continue
+            target, _ = suggest_layer(n)
+            if target:
+                pairs.append((n, target))
+    if pairs:
+        by_src = {}
+        for e in doc.entitydb.values():
+            if isinstance(e, DXFGraphic) and e.is_alive and e.dxf.hasattr("layer"):
+                by_src.setdefault(e.dxf.layer.upper(), []).append(e)
+        current = doc.header.get("$CLAYER", "0").upper()
+        for old, new in pairs:
+            if old.upper() == new.upper():
+                continue
+            if not doc.layers.has_entry(old):
+                log.append(f"Skipped {old}: layer not in drawing")
+                continue
+            ensure_layer(std_all[new.upper()])
+            moved = by_src.get(old.upper(), [])
+            for e in moved:
+                e.dxf.layer = new
+            if current == old.upper():
+                doc.header["$CLAYER"] = new
+            if old.upper() not in IGNORE_LAYERS:
+                doc.layers.remove(old)
+            log.append(f"Moved {len(moved)} entities {old} -> {new}; removed layer {old}")
+
+    # 3. correct properties of standard layers already in the drawing
+    for lay in doc.layers:
+        r = std.get(lay.dxf.name.upper())
+        if r is None:
+            continue
+        if lay.dxf.name != r["layer"]:
+            log.append(f"Note: {lay.dxf.name} differs from {r['layer']} only by case (left as is)")
+        changes = apply_standard(lay, r)
+        if changes:
+            log.append(f"Fixed {lay.dxf.name}: " + "; ".join(changes))
+
+    # 4. optionally add the rest of the standard
+    if args.add_missing:
+        for r in std.values():
+            if not doc.layers.has_entry(r["layer"]):
+                ensure_layer(r)
+
+    # 5. optionally reset per-object overrides to ByLayer
+    if args.bylayer:
+        n = 0
+        for e in doc.entitydb.values():
+            if not (isinstance(e, DXFGraphic) and e.is_alive and e.dxf.hasattr("layer")):
+                continue
+            if e.dxf.layer.upper() not in std_all:
+                continue
+            touched = False
+            if e.dxf.get("color", 256) != 256:
+                e.dxf.color = 256; touched = True
+            if e.dxf.hasattr("true_color"):
+                e.dxf.discard("true_color"); touched = True
+            if e.dxf.get("linetype", "BYLAYER").upper() != "BYLAYER":
+                e.dxf.linetype = "BYLAYER"; touched = True
+            if e.dxf.get("lineweight", -1) != -1:
+                e.dxf.lineweight = -1; touched = True
+            n += touched
+        log.append(f"Reset colour/linetype/lineweight to ByLayer on {n} objects")
+
+    print(f"Fix of {src}:")
+    for line in log or ["Nothing to change - already matches the standard."]:
+        print("  - " + line)
+
+    if args.dry_run:
+        print("\nDry run: nothing saved.")
+        return 0
+    if args.in_place:
+        out = src
+        backup = src + ".bak"
+        shutil.copy2(src, backup)
+        print(f"\nBackup: {backup}")
+    else:
+        p = Path(src)
+        out = args.output or str(p.with_name(p.stem + "-standard" + p.suffix))
+    save_cad(doc, out)
+    print(f"Saved: {out}")
+    return 0
+
+
+def cmd_audit(args) -> int:
+    doc = read_cad(args.file)
     std = {r["layer"].upper(): r for r in load_layers(args.group)}
     found = {lay.dxf.name.upper(): lay for lay in doc.layers}
     ignore = {"0", "DEFPOINTS"}
@@ -208,7 +457,21 @@ def main(argv=None) -> int:
     add("lisp", cmd_lisp)
     add("scr", cmd_scr)
     add("dxf", cmd_dxf)
-    add("audit", cmd_audit, output=False).add_argument("file", help="DXF file to audit")
+    add("audit", cmd_audit, output=False).add_argument("file", help="DXF (or DWG with ODA) to audit")
+
+    sp = add("map", cmd_map)
+    sp.add_argument("file", help="DXF (or DWG with ODA) to analyse")
+    sp.set_defaults(fn=cmd_map)
+
+    sp = add("fix", cmd_fix)
+    sp.add_argument("file", help="DXF (or DWG with ODA) to bring to the standard")
+    how = sp.add_mutually_exclusive_group()
+    how.add_argument("--map", help="CSV from the map command (source_layer,target_layer); blank target = keep")
+    how.add_argument("--auto-map", action="store_true", help="move entities using suggested targets without review")
+    sp.add_argument("--add-missing", action="store_true", help="also create standard layers not in the drawing")
+    sp.add_argument("--bylayer", action="store_true", help="reset object colour/linetype/lineweight overrides to ByLayer")
+    sp.add_argument("--in-place", action="store_true", help="overwrite the input (a .bak copy is kept)")
+    sp.add_argument("--dry-run", action="store_true", help="show the changes without saving")
 
     args = p.parse_args(argv)
     rc = args.fn(args)

@@ -8,6 +8,7 @@ A [Claude Code](https://claude.com/claude-code) skill that gives Claude an archi
 - Extend the standard consistently for elements that aren't listed
 - Generate an AutoLISP command, an AutoCAD script or a DXF template with the layers
 - Audit a DXF's layers: missing layers, wrong colour/linetype/lineweight, non-standard layers
+- **Fix a drawing**: move objects from non-standard layers onto standard ones (after you approve a mapping), correct layer properties, and reset per-object overrides to ByLayer. Saves a new `-standard` file and leaves your original untouched.
 
 ## The standard at a glance
 
@@ -60,7 +61,14 @@ python scripts/cad_layers.py lisp -o layers.lsp      # AutoCAD: APPLOAD layers.l
 python scripts/cad_layers.py scr  -o layers.scr      # AutoCAD: SCRIPT layers.scr
 python scripts/cad_layers.py dxf  -o template.dxf    # DXF with all 65 layers
 python scripts/cad_layers.py audit drawing.dxf       # exit code 1 if mismatched/non-standard layers
+python scripts/cad_layers.py map   drawing.dxf       # suggested mapping -> drawing-layermap.csv (review it)
+python scripts/cad_layers.py fix   drawing.dxf --map drawing-layermap.csv --bylayer --dry-run
+python scripts/cad_layers.py fix   drawing.dxf --map drawing-layermap.csv --bylayer   # -> drawing-standard.dxf
 ```
+
+`fix` options: `--bylayer` (reset object overrides), `--add-missing` (add the rest of the standard layers), `--auto-map` (use suggestions without review), `--in-place` (overwrite, keeping `.bak`), `--dry-run`.
+
+**DWG files:** install the free [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter) and `audit`/`map`/`fix` read and write `.dwg` directly. Without it, save as DXF from AutoCAD first.
 
 Groups: `floor-plan`, `furniture`, `electrical`, `plumbing`, `section`, `elevation`, `rcp`, `general` (repeat `--group` to combine).
 

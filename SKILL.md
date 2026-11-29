@@ -1,6 +1,7 @@
 ---
 name: cad-layer-standards
-description: Architectural / interior AutoCAD layer standard - layer names, ACI colours, linetypes and lineweights for floor plans, furniture, electrical, plumbing, sections, elevations, RCP (false ceiling) and annotation. Use when setting up CAD layers, choosing a layer/colour/lineweight for an element, writing AutoLISP/SCR/DXF that creates layers, building a drawing template, or auditing a DWG/DXF's layers against the standard. Triggers on "layer standard", "AutoCAD layers", "which layer", "lineweight", "colour code", "plot style", "RCP layers", "electrical layout layers", "audit layers", "create layers script".
+description: Architectural / interior AutoCAD layer standard - layer names, ACI colours, linetypes and lineweights for floor plans, furniture, electrical, plumbing, sections, elevations, RCP (false ceiling) and annotation. Use when setting up CAD layers, choosing a layer/colour/lineweight for an element, writing AutoLISP/SCR/DXF that creates layers, building a drawing template, auditing a DWG/DXF's layers against the standard, or fixing/cleaning up a CAD file so it follows the standard (moving objects to the right layers, correcting layer colours/linetypes/lineweights, removing per-object overrides). Triggers on "layer standard", "AutoCAD layers", "which layer", "lineweight", "colour code", "plot style", "RCP layers", "electrical layout layers", "audit layers", "create layers script", "fix my drawing", "clean up layers", "apply the layer standard", "standardise this DWG/DXF".
+allowed-tools: Read, Bash(python *cad_layers.py*)
 ---
 
 # CAD Layer Standards
@@ -65,11 +66,32 @@ python scripts/cad_layers.py lisp  -o layers.lsp [--group ...]  # AutoLISP: APPL
 python scripts/cad_layers.py scr   -o layers.scr [--group ...]  # AutoCAD script: SCRIPT command
 python scripts/cad_layers.py dxf   -o template.dxf [--group ...] # DXF with all layers (pip install ezdxf)
 python scripts/cad_layers.py audit drawing.dxf                  # compare a DXF's layers to the standard
+python scripts/cad_layers.py map   drawing.dxf                  # suggest standard targets -> drawing-layermap.csv
+python scripts/cad_layers.py fix   drawing.dxf --map drawing-layermap.csv [--bylayer] [--add-missing] [--dry-run]
 ```
 
-`--group` can repeat: `floor-plan`, `furniture`, `electrical`, `plumbing`, `section`, `elevation`, `rcp`, `general`. For a DWG, save it as DXF first (or use ODA File Converter) before `audit`.
+`--group` can repeat: `floor-plan`, `furniture`, `electrical`, `plumbing`, `section`, `elevation`, `rcp`, `general`. DWG works for `audit`, `map` and `fix` only when the free ODA File Converter is installed; otherwise ask the user to save as DXF from AutoCAD.
 
-**Auditing** - `audit` reports missing standard layers, layers whose colour/linetype/lineweight differ from the standard, and non-standard layers. Suggest a mapping for non-standard layers to the closest standard layer rather than deleting them; renaming/merging (LAYMRG) is the user's call.
+**Auditing** - `audit` reports missing standard layers, layers whose colour/linetype/lineweight differ from the standard, and non-standard layers. Exit code 1 means mismatched or non-standard layers remain.
+
+## Fixing a drawing
+
+When the user asks to fix, clean up or standardise a CAD file, follow these steps in order:
+
+1. **Audit** the file and summarise what's wrong in a few lines.
+2. **Map**: run `map` and show the suggested `source -> target` list with entity counts. Check each suggestion yourself against what the layer probably holds (the name and the standard). Edit the CSV where a suggestion is wrong. Leave `target_layer` blank for layers that should stay as they are, such as xref, survey or consultant layers. Ask the user to confirm the mapping before changing anything; this is the one review step.
+3. **Dry run**: run `fix ... --map <csv> --dry-run` and show the change log.
+4. **Fix**: run it for real. By default it writes `<name>-standard.dxf` next to the original and leaves the original untouched. Use `--in-place` only if the user asks; it keeps a `.bak` copy.
+5. **Re-audit** the output and report what changed and what's left, for example unmapped layers, or missing standard layers that are just unused.
+
+What `fix` changes:
+- Moves every object (model space, paper space, inside block definitions, attributes) from each mapped layer to its standard layer, then deletes the emptied layer. If the current layer was one of them, it switches to the new layer.
+- Sets the colour, linetype and lineweight of every standard layer in the drawing, loading HIDDEN/CENTER/etc. if they're missing. On/off, freeze and lock states are kept.
+- `--bylayer`: resets per-object colour/linetype/lineweight overrides to ByLayer on objects that sit on standard layers. Recommend it, because the standard says objects stay ByLayer, but say it changes how overridden objects look.
+- `--add-missing`: adds the rest of the standard's layers (limit with `--group`) so the file works as a template.
+- `--auto-map`: moves objects using the suggestions without review. Use it only when the user explicitly says to skip the review.
+
+It doesn't change geometry, blocks' own names, text content, dimension styles, plot styles or xrefs. Layer names that differ from the standard only in letter case are left as they are (and reported).
 
 ## Rules of thumb
 

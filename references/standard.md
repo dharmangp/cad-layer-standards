@@ -26,7 +26,7 @@ Keep them independent: don't use colour to imply lineweight unless you plot with
 | 8 | Grey | Hidden / existing |
 | 9 | Light grey | Hatch & pattern |
 
-Orange (ACI 30) appears on fixture/kitchen/level layers as an accent; it is outside the 1-9 key.
+Orange appears on the fixture, kitchen and section-hatch layers but has no index in the reference ("Not shown"); ACI 30 is used. Light grey (9) is in the key but no layer in the current table uses it.
 
 ## 3. Line types
 
@@ -78,6 +78,8 @@ AutoCAD only accepts fixed lineweights (0.05, 0.09, 0.13, 0.15, 0.18, 0.20, 0.25
 
 Extending: new layers follow the same prefix, take the colour of their family and the lineweight of their hierarchy level. Examples: `A-STAIR` Blue/0.25, `E-DATA` Yellow/0.18, `RCP-COVE` Magenta/0.18, `A-OVERHEAD` Grey/DASHED/0.13.
 
-## 7. Notes on the source
+## 7. Source of truth
 
-Transcribed from an infographic. A few names were abbreviated there and are normalised here: `S-DOORW` (section doors/windows), `EL-DOORWIN` (elevation doors/windows), `RCP-HVAC` (ceiling AC/HVAC).
+The standard is the user's Excel file `references/CAD Layer Colour Reference.xlsx` (sheet "Layer Reference"). `references/layers.csv` is generated from it by `python scripts/cad_layers.py import-xlsx "references/CAD Layer Colour Reference.xlsx"`. Edit the Excel file, then re-import; never hand-edit the CSV except for the description column, which the import keeps.
+
+Notable values from the reference: A-HATCH is Grey (8), S-HATCH is Orange, EL-HATCH is Red, A-GRID is White, and RCP-IAC (ceiling AC) is Red.

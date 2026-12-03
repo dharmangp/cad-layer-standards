@@ -493,7 +493,7 @@ $SKPOLY
   9
 $TDCREATE
  40
-2461374.8354166667
+2461378.751400463
   9
 $TDUCREATE
  40
@@ -501,7 +501,7 @@ $TDUCREATE
   9
 $TDUPDATE
  40
-2461374.8354166667
+2461378.751400463
   9
 $TDUUPDATE
  40
@@ -553,7 +553,7 @@ $SPLINESEGS
   9
 $HANDSEED
   5
-CE
+CF
   9
 $SURFTAB1
  70
@@ -933,11 +933,11 @@ $PSTYLEMODE
   9
 $FINGERPRINTGUID
   2
-{CE961F92-D164-429D-8E2F-0B9BEB18629E}
+{E6E81A1C-B027-4F55-85A2-1E74F071EFF0}
   9
 $VERSIONGUID
   2
-{5A567D14-0D38-40DD-9043-110E2437D359}
+{923107FC-5638-4D70-8F9A-D2BC009BDBFC}
   9
 $EXTNAMES
 290
@@ -1473,7 +1473,7 @@ LTYPE
 100
 AcDbSymbolTable
  70
-21
+22
   0
 LTYPE
   5
@@ -2225,6 +2225,36 @@ Divide(.5x) _ . _ . _ . _ . _ . _ . _ . _
  74
 0
   0
+LTYPE
+  5
+8A
+330
+2
+100
+AcDbSymbolTableRecord
+100
+AcDbLinetypeTableRecord
+  2
+HIDDEN
+ 70
+0
+  3
+Hidden __ __ __ __ __
+ 72
+65
+ 73
+2
+ 40
+9.525
+ 49
+6.35
+ 74
+0
+ 49
+-3.175
+ 74
+0
+  0
 ENDTAB
   0
 TABLE
@@ -2291,7 +2321,7 @@ Continuous
   0
 LAYER
   5
-8A
+8B
 330
 1
 100
@@ -2315,7 +2345,7 @@ Continuous
   0
 LAYER
   5
-8B
+8C
 330
 1
 100
@@ -2339,7 +2369,7 @@ Continuous
   0
 LAYER
   5
-8C
+8D
 330
 1
 100
@@ -2363,7 +2393,7 @@ Continuous
   0
 LAYER
   5
-8D
+8E
 330
 1
 100
@@ -2387,7 +2417,7 @@ Continuous
   0
 LAYER
   5
-8E
+8F
 330
 1
 100
@@ -2411,7 +2441,7 @@ Continuous
   0
 LAYER
   5
-8F
+90
 330
 1
 100
@@ -2435,7 +2465,7 @@ Continuous
   0
 LAYER
   5
-90
+91
 330
 1
 100
@@ -2459,7 +2489,7 @@ Continuous
   0
 LAYER
   5
-91
+92
 330
 1
 100
@@ -2483,7 +2513,7 @@ Continuous
   0
 LAYER
   5
-92
+93
 330
 1
 100
@@ -2507,7 +2537,7 @@ Continuous
   0
 LAYER
   5
-93
+94
 330
 1
 100
@@ -2531,7 +2561,7 @@ Continuous
   0
 LAYER
   5
-94
+95
 330
 1
 100
@@ -2543,7 +2573,7 @@ A-HATCH
  70
 0
  62
-9
+8
   6
 Continuous
 370
@@ -2555,7 +2585,7 @@ Continuous
   0
 LAYER
   5
-95
+96
 330
 1
 100
@@ -2579,7 +2609,7 @@ Continuous
   0
 LAYER
   5
-96
+97
 330
 1
 100
@@ -2603,7 +2633,7 @@ Continuous
   0
 LAYER
   5
-97
+98
 330
 1
 100
@@ -2627,7 +2657,7 @@ CENTER
   0
 LAYER
   5
-98
+99
 330
 1
 100
@@ -2651,7 +2681,7 @@ HIDDEN
   0
 LAYER
   5
-99
+9A
 330
 1
 100
@@ -2675,7 +2705,7 @@ Continuous
   0
 LAYER
   5
-9A
+9B
 330
 1
 100
@@ -2699,7 +2729,7 @@ Continuous
   0
 LAYER
   5
-9B
+9C
 330
 1
 100
@@ -2723,7 +2753,7 @@ Continuous
   0
 LAYER
   5
-9C
+9D
 330
 1
 100
@@ -2747,7 +2777,7 @@ Continuous
   0
 LAYER
   5
-9D
+9E
 330
 1
 100
@@ -2771,7 +2801,7 @@ Continuous
   0
 LAYER
   5
-9E
+9F
 330
 1
 100
@@ -2795,30 +2825,6 @@ Continuous
   0
 LAYER
   5
-9F
-330
-1
-100
-AcDbSymbolTableRecord
-100
-AcDbLayerTableRecord
-  2
-F-STORAGE
- 70
-0
- 62
-8
-  6
-Continuous
-370
-18
-390
-13
-347
-21
-  0
-LAYER
-  5
 A0
 330
 1
@@ -2827,7 +2833,7 @@ AcDbSymbolTableRecord
 100
 AcDbLayerTableRecord
   2
-F-LOOSE-FURN
+F-STORAGE
  70
 0
  62
@@ -2851,11 +2857,11 @@ AcDbSymbolTableRecord
 100
 AcDbLayerTableRecord
   2
-E-LIGHT
+F-LOOSE-FURN
  70
 0
  62
-6
+3
   6
 Continuous
 370
@@ -2875,7 +2881,7 @@ AcDbSymbolTableRecord
 100
 AcDbLayerTableRecord
   2
-E-CEILING-LIGHT
+E-LIGHT
  70
 0
  62
@@ -2899,7 +2905,7 @@ AcDbSymbolTableRecord
 100
 AcDbLayerTableRecord
   2
-E-DOWNLIGHT
+E-CEILING-LIGHT
  70
 0
  62
@@ -2923,7 +2929,7 @@ AcDbSymbolTableRecord
 100
 AcDbLayerTableRecord
   2
-E-PENDANT
+E-DOWNLIGHT
  70
 0
  62
@@ -2947,11 +2953,11 @@ AcDbSymbolTableRecord
 100
 AcDbLayerTableRecord
   2
-E-FAN
+E-PENDANT
  70
 0
  62
-2
+6
   6
 Continuous
 370
@@ -2971,7 +2977,7 @@ AcDbSymbolTableRecord
 100
 AcDbLayerTableRecord
   2
-E-SWITCH
+E-FAN
  70
 0
  62
@@ -2995,7 +3001,7 @@ AcDbSymbolTableRecord
 100
 AcDbLayerTableRecord
   2
-E-SOCKET
+E-SWITCH
  70
 0
  62
@@ -3019,11 +3025,11 @@ AcDbSymbolTableRecord
 100
 AcDbLayerTableRecord
   2
-E-AC-POINT
+E-SOCKET
  70
 0
  62
-4
+2
   6
 Continuous
 370
@@ -3036,6 +3042,30 @@ Continuous
 LAYER
   5
 A9
+330
+1
+100
+AcDbSymbolTableRecord
+100
+AcDbLayerTableRecord
+  2
+E-AC-POINT
+ 70
+0
+ 62
+2
+  6
+Continuous
+370
+18
+390
+13
+347
+21
+  0
+LAYER
+  5
+AA
 330
 1
 100
@@ -3059,7 +3089,7 @@ Continuous
   0
 LAYER
   5
-AA
+AB
 330
 1
 100
@@ -3083,7 +3113,7 @@ Continuous
   0
 LAYER
   5
-AB
+AC
 330
 1
 100
@@ -3107,7 +3137,7 @@ Continuous
   0
 LAYER
   5
-AC
+AD
 330
 1
 100
@@ -3131,7 +3161,7 @@ Continuous
   0
 LAYER
   5
-AD
+AE
 330
 1
 100
@@ -3147,7 +3177,7 @@ P-DRAINAGE
   6
 Continuous
 370
-30
+25
 390
 13
 347
@@ -3155,7 +3185,7 @@ Continuous
   0
 LAYER
   5
-AE
+AF
 330
 1
 100
@@ -3179,7 +3209,7 @@ HIDDEN
   0
 LAYER
   5
-AF
+B0
 330
 1
 100
@@ -3203,7 +3233,7 @@ Continuous
   0
 LAYER
   5
-B0
+B1
 330
 1
 100
@@ -3227,7 +3257,7 @@ Continuous
   0
 LAYER
   5
-B1
+B2
 330
 1
 100
@@ -3251,7 +3281,7 @@ Continuous
   0
 LAYER
   5
-B2
+B3
 330
 1
 100
@@ -3259,7 +3289,7 @@ AcDbSymbolTableRecord
 100
 AcDbLayerTableRecord
   2
-S-DOORW
+S-DOOR
  70
 0
  62
@@ -3275,7 +3305,7 @@ Continuous
   0
 LAYER
   5
-B3
+B4
 330
 1
 100
@@ -3299,7 +3329,7 @@ Continuous
   0
 LAYER
   5
-B4
+B5
 330
 1
 100
@@ -3311,7 +3341,7 @@ S-HATCH
  70
 0
  62
-8
+30
   6
 Continuous
 370
@@ -3323,7 +3353,7 @@ Continuous
   0
 LAYER
   5
-B5
+B6
 330
 1
 100
@@ -3347,7 +3377,7 @@ Continuous
   0
 LAYER
   5
-B6
+B7
 330
 1
 100
@@ -3371,7 +3401,7 @@ Continuous
   0
 LAYER
   5
-B7
+B8
 330
 1
 100
@@ -3395,7 +3425,7 @@ Continuous
   0
 LAYER
   5
-B8
+B9
 330
 1
 100
@@ -3407,7 +3437,7 @@ EL-PANEL
  70
 0
  62
-8
+7
   6
 Continuous
 370
@@ -3419,7 +3449,7 @@ Continuous
   0
 LAYER
   5
-B9
+BA
 330
 1
 100
@@ -3427,7 +3457,7 @@ AcDbSymbolTableRecord
 100
 AcDbLayerTableRecord
   2
-EL-DOORWIN
+EL-DOOR
  70
 0
  62
@@ -3443,7 +3473,7 @@ Continuous
   0
 LAYER
   5
-BA
+BB
 330
 1
 100
@@ -3467,7 +3497,7 @@ Continuous
   0
 LAYER
   5
-BB
+BC
 330
 1
 100
@@ -3491,7 +3521,7 @@ Continuous
   0
 LAYER
   5
-BC
+BD
 330
 1
 100
@@ -3503,7 +3533,7 @@ EL-HATCH
  70
 0
  62
-8
+1
   6
 Continuous
 370
@@ -3515,7 +3545,7 @@ Continuous
   0
 LAYER
   5
-BD
+BE
 330
 1
 100
@@ -3539,7 +3569,7 @@ Continuous
   0
 LAYER
   5
-BE
+BF
 330
 1
 100
@@ -3563,7 +3593,7 @@ Continuous
   0
 LAYER
   5
-BF
+C0
 330
 1
 100
@@ -3587,7 +3617,7 @@ Continuous
   0
 LAYER
   5
-C0
+C1
 330
 1
 100
@@ -3611,7 +3641,7 @@ Continuous
   0
 LAYER
   5
-C1
+C2
 330
 1
 100
@@ -3635,30 +3665,6 @@ Continuous
   0
 LAYER
   5
-C2
-330
-1
-100
-AcDbSymbolTableRecord
-100
-AcDbLayerTableRecord
-  2
-RCP-HVAC
- 70
-0
- 62
-2
-  6
-Continuous
-370
-18
-390
-13
-347
-21
-  0
-LAYER
-  5
 C3
 330
 1
@@ -3667,7 +3673,7 @@ AcDbSymbolTableRecord
 100
 AcDbLayerTableRecord
   2
-RCP-DIM
+RCP-IAC
  70
 0
  62
@@ -3691,11 +3697,35 @@ AcDbSymbolTableRecord
 100
 AcDbLayerTableRecord
   2
+RCP-DIM
+ 70
+0
+ 62
+1
+  6
+Continuous
+370
+18
+390
+13
+347
+21
+  0
+LAYER
+  5
+C5
+330
+1
+100
+AcDbSymbolTableRecord
+100
+AcDbLayerTableRecord
+  2
 A-GRID
  70
 0
  62
-4
+7
   6
 Continuous
 370
@@ -3707,7 +3737,7 @@ Continuous
   0
 LAYER
   5
-C5
+C6
 330
 1
 100
@@ -3731,30 +3761,6 @@ Continuous
   0
 LAYER
   5
-C6
-330
-1
-100
-AcDbSymbolTableRecord
-100
-AcDbLayerTableRecord
-  2
-A-LEVEL
- 70
-0
- 62
-30
-  6
-Continuous
-370
-18
-390
-13
-347
-21
-  0
-LAYER
-  5
 C7
 330
 1
@@ -3763,7 +3769,7 @@ AcDbSymbolTableRecord
 100
 AcDbLayerTableRecord
   2
-A-SECTION-MARK
+A-LEVEL
  70
 0
  62
@@ -3787,11 +3793,11 @@ AcDbSymbolTableRecord
 100
 AcDbLayerTableRecord
   2
-A-NORTH-ARROW
+A-SECTION-MARK
  70
 0
  62
-2
+1
   6
 Continuous
 370
@@ -3811,11 +3817,11 @@ AcDbSymbolTableRecord
 100
 AcDbLayerTableRecord
   2
-A-REVISION
+A-NORTH-ARROW
  70
 0
  62
-1
+2
   6
 Continuous
 370
@@ -3828,6 +3834,30 @@ Continuous
 LAYER
   5
 CA
+330
+1
+100
+AcDbSymbolTableRecord
+100
+AcDbLayerTableRecord
+  2
+A-REVISION
+ 70
+0
+ 62
+4
+  6
+Continuous
+370
+18
+390
+13
+347
+21
+  0
+LAYER
+  5
+CB
 330
 1
 100
@@ -4649,7 +4679,7 @@ ACAD
   0
 APPID
   5
-CB
+CC
 330
 3
 100
@@ -4663,7 +4693,7 @@ HATCHBACKGROUNDCOLOR
   0
 APPID
   5
-CC
+CD
 330
 3
 100
@@ -7863,7 +7893,7 @@ CREATED_BY_EZDXF
   3
 WRITTEN_BY_EZDXF
 350
-CD
+CE
   0
 DICTIONARYVAR
   5
@@ -7875,7 +7905,7 @@ DictionaryVariables
 280
 0
   1
-1.4.5 @ 2026-11-29T14:33:00.934837+00:00
+1.4.5 @ 2026-12-03T12:32:01.656659+00:00
   0
 VISUALSTYLE
   5
@@ -14429,7 +14459,7 @@ strokes_ogs.tif
   0
 DICTIONARYVAR
   5
-CD
+CE
 330
 2D
 100
@@ -14437,7 +14467,7 @@ DictionaryVariables
 280
 0
   1
-1.4.5 @ 2026-11-29T14:33:00.937603+00:00
+1.4.5 @ 2026-12-03T12:32:01.659604+00:00
   0
 ENDSEC
   0

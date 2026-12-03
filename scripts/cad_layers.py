@@ -135,12 +135,22 @@ def need_ezdxf():
         sys.exit("This command needs ezdxf:  pip install ezdxf")
 
 
+def ensure_linetypes(doc) -> None:
+    """Load the standard linetypes. ezdxf's set has CENTER/DASHED/DASHDOT/PHANTOM but no
+    HIDDEN, so HIDDEN is added with the acadiso.lin pattern (mm)."""
+    from ezdxf.tools.standards import setup_linetypes
+    setup_linetypes(doc)
+    if "HIDDEN" not in doc.linetypes:
+        doc.linetypes.add("HIDDEN", pattern=[9.525, 6.35, -3.175], description="Hidden __ __ __ __ __")
+
+
 def cmd_dxf(args) -> None:
     ezdxf = need_ezdxf()
     if not args.output:
         sys.exit("dxf needs -o/--output")
     layers = load_layers(args.group)
     doc = ezdxf.new("R2018", setup=True, units=4)  # 4 = millimetres
+    ensure_linetypes(doc)
     for r in layers:
         doc.layers.add(
             r["layer"],
@@ -182,12 +192,12 @@ MAP_RULES = [
     (("DOOR", "SWING"), "A-DOOR-SWING"), (("DOOR", "ARC"), "A-DOOR-SWING"),
     (("CEIL", "LIGHT"), "E-CEILING-LIGHT"), (("DOWNLIGHT",), "E-DOWNLIGHT"), (("PENDANT",), "E-PENDANT"),
     (("RCP", "LIGHT"), "RCP-LIGHT"), (("RCP", "DIM"), "RCP-DIM"), (("RCP", "DROP"), "RCP-DROP"),
-    (("RCP", "HVAC"), "RCP-HVAC"), (("RCP",), "RCP-CEILING"), (("FALSE", "CEIL"), "RCP-CEILING"),
-    (("CEIL",), "RCP-CEILING"), (("BULKHEAD",), "RCP-DROP"), (("DIFFUSER",), "RCP-HVAC"),
+    (("RCP", "HVAC"), "RCP-IAC"), (("RCP", "AC"), "RCP-IAC"), (("RCP",), "RCP-CEILING"), (("FALSE", "CEIL"), "RCP-CEILING"),
+    (("CEIL",), "RCP-CEILING"), (("BULKHEAD",), "RCP-DROP"), (("DIFFUSER",), "RCP-IAC"),
     (("ELEV", "WALL"), "EL-WALL"), (("ELEV", "DIM"), "EL-DIM"), (("ELEV", "TEXT"), "EL-TEXT"),
-    (("ELEV", "HATCH"), "EL-HATCH"), (("CABINET",), "EL-CABINET"), (("PANEL",), "EL-PANEL"),
+    (("ELEV", "HATCH"), "EL-HATCH"), (("ELEV", "DOOR"), "EL-DOOR"), (("ELEV", "WIN"), "EL-DOOR"), (("CABINET",), "EL-CABINET"), (("PANEL",), "EL-PANEL"),
     (("SEC", "WALL"), "S-WALL-CUT"), (("SLAB",), "S-SLAB"), (("SEC", "HATCH"), "S-HATCH"),
-    (("SEC", "DIM"), "S-DIM"), (("SEC", "TEXT"), "S-TEXT"), (("SECTION", "MARK"), "A-SECTION-MARK"),
+    (("SEC", "DIM"), "S-DIM"), (("SEC", "DOOR"), "S-DOOR"), (("SEC", "FURN"), "S-FURNITURE"), (("SEC", "TEXT"), "S-TEXT"), (("SECTION", "MARK"), "A-SECTION-MARK"),
     (("WALL", "CUT"), "A-WALL-CUT"), (("WALL",), "A-WALL"), (("COLUMN",), "A-COLUMN"), (("COL",), "A-COLUMN"),
     (("BEAM",), "A-BEAM"), (("DOOR",), "A-DOOR"), (("GLASS",), "A-GLASS"), (("GLAZ",), "A-GLASS"),
     (("WINDOW",), "A-WINDOW"), (("WIN",), "A-WINDOW"),
@@ -196,7 +206,10 @@ MAP_RULES = [
     (("LOOSE",), "F-LOOSE-FURN"), (("FURN",), "A-FURNITURE"),
     (("COLD",), "P-COLD-WATER"), (("HOT",), "P-HOT-WATER"), (("DRAIN",), "P-DRAINAGE"),
     (("SOIL",), "P-SOIL-PIPE"), (("SANITARY",), "P-FIXTURES"), (("PLUMB",), "P-FIXTURES"),
-    (("FIXTURE",), "A-FIXTURES"),
+    (("FIXTURE",), "A-FIXTURES"), (("WC",), "A-FIXTURES"), (("TOILET",), "A-FIXTURES"), (("BASIN",), "A-FIXTURES"),
+    (("SINK",), "A-FIXTURES"), (("SHOWER",), "A-FIXTURES"), (("BATH",), "A-FIXTURES"), (("SANI",), "A-FIXTURES"),
+    (("CHAIR",), "F-LOOSE-FURN"), (("TABLE",), "F-LOOSE-FURN"), (("BENCH",), "F-LOOSE-FURN"),
+    (("CUPBOARD",), "F-STORAGE"), (("SHELF",), "F-STORAGE"), (("SHELV",), "F-STORAGE"), (("COUCH",), "F-SOFA"),
     (("SWITCH",), "E-SWITCH"), (("SOCKET",), "E-SOCKET"), (("FAN",), "E-FAN"), (("AC",), "E-AC-POINT"),
     (("WIRING",), "E-WIRING"), (("WIRE",), "E-WIRING"), (("ELEC", "TEXT"), "E-TEXT"), (("LIGHT",), "E-LIGHT"),
     (("HATCH",), "A-HATCH"), (("PATTERN",), "A-HATCH"), (("DIM",), "A-DIMENSIONS"),
@@ -285,8 +298,6 @@ def apply_standard(layer, r) -> list[str]:
 def cmd_fix(args) -> int:
     import shutil
     from ezdxf.entities import DXFGraphic
-    from ezdxf.tools.standards import setup_linetypes
-
     src = args.file
     doc = read_cad(src)
     std_all = {r["layer"].upper(): r for r in load_layers()}
@@ -296,7 +307,7 @@ def cmd_fix(args) -> int:
     # 1. linetypes the standard needs
     have_lt = {lt.dxf.name.upper() for lt in doc.linetypes}
     if any(r["linetype"].upper() not in have_lt for r in std.values() if r["linetype"].upper() != "CONTINUOUS"):
-        setup_linetypes(doc)
+        ensure_linetypes(doc)
         log.append("Loaded standard linetypes (HIDDEN, CENTER, DASHED, ...)")
 
     def ensure_layer(r):
@@ -441,6 +452,65 @@ def cmd_audit(args) -> int:
     return 0 if ok else 1
 
 
+ORANGE_ACI = 30  # the reference shows orange swatches but gives no index; ACI 30 is AutoCAD orange
+GROUP_FROM_CATEGORY = {"floor plan": "floor-plan", "furniture": "furniture", "electrical": "electrical",
+                       "plumbing": "plumbing", "section": "section", "elevation": "elevation",
+                       "rcp": "rcp", "other": "general"}
+
+
+def cmd_import_xlsx(args) -> None:
+    """Rebuild references/layers.csv from the Excel reference (sheet 'Layer Reference')."""
+    try:
+        import openpyxl
+    except ImportError:
+        sys.exit("import-xlsx needs openpyxl:  pip install openpyxl")
+    old = {r["layer"]: r for r in load_layers()} if CSV_PATH.exists() else {}
+    ws = openpyxl.load_workbook(args.file, data_only=True).worksheets[0]
+    rows, header_seen = [], False
+    for vals in ws.iter_rows(values_only=True):
+        vals = [v for v in vals if v is not None]
+        if not header_seen:
+            header_seen = len(vals) >= 6 and str(vals[0]).strip().lower() == "layer category"
+            continue
+        if len(vals) < 6:
+            if rows:
+                break  # end of the layer table
+            continue
+        category, layer, colour, ref, linetype, lw = vals[:6]
+        cat = str(category).lower()
+        group = next((g for k, g in GROUP_FROM_CATEGORY.items() if k in cat), "general")
+        try:
+            aci = int(ref)
+        except (TypeError, ValueError):
+            if str(colour).strip().lower() != "orange":
+                sys.exit(f"{layer}: colour ref '{ref}' is not a number")
+            aci = ORANGE_ACI
+        lt = str(linetype).strip()
+        lt = "Continuous" if lt.lower() == "continuous" else lt.upper().replace(" ", "")
+        name = str(layer).strip().upper()
+        rows.append({"group": group, "layer": name, "color_name": str(colour).strip(), "aci": aci,
+                     "linetype": lt, "lineweight_mm": f"{float(lw):.2f}",
+                     "description": old.get(name, {}).get("description", "")})
+    if not rows:
+        sys.exit("No layer table found (expected a header row starting with 'Layer Category').")
+    with CSV_PATH.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=["group", "layer", "color_name", "aci", "linetype", "lineweight_mm", "description"])
+        w.writeheader()
+        w.writerows(rows)
+    new = {r["layer"] for r in rows}
+    print(f"Wrote {CSV_PATH} with {len(rows)} layers from {args.file}")
+    for n in sorted(set(old) - new):
+        print(f"  removed: {n}")
+    for n in sorted(new - set(old)):
+        print(f"  added:   {n}")
+    for r in rows:
+        o = old.get(r["layer"])
+        if o and (o["aci"] != r["aci"] or o["linetype"] != r["linetype"]
+                  or abs(o["lineweight_mm"] - float(r["lineweight_mm"])) > 1e-6):
+            print(f"  changed: {r['layer']}: ACI {o['aci']}->{r['aci']}, {o['linetype']}->{r['linetype']}, "
+                  f"{o['lineweight_mm']:.2f}->{r['lineweight_mm']}")
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -472,6 +542,10 @@ def main(argv=None) -> int:
     sp.add_argument("--bylayer", action="store_true", help="reset object colour/linetype/lineweight overrides to ByLayer")
     sp.add_argument("--in-place", action="store_true", help="overwrite the input (a .bak copy is kept)")
     sp.add_argument("--dry-run", action="store_true", help="show the changes without saving")
+
+    sp = sub.add_parser("import-xlsx", help="rebuild references/layers.csv from the Excel reference")
+    sp.add_argument("file", help="Excel file, e.g. 'CAD Layer Colour Reference.xlsx'")
+    sp.set_defaults(fn=cmd_import_xlsx)
 
     args = p.parse_args(argv)
     rc = args.fn(args)

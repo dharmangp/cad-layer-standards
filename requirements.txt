@@ -1,0 +1,6 @@
+ezdxf>=1.1
+opencv-python>=4.5
+numpy
+matplotlib
+shapely
+openpyxl

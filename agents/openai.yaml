@@ -1,0 +1,4 @@
+interface:
+  display_name: "CAD Layer Standards"
+  short_description: "Recreate plans from DXF/DWG/images as standard-layer DXFs"
+  default_prompt: "Use $cad-layer-standards to recreate this plan as a DXF on the standard layers."

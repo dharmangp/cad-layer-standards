@@ -66,7 +66,8 @@ def std_layer(name: str) -> str:
 def new_standard_doc(insunits: int = 4):
     ezdxf = ezdxf_mod()
     doc = ezdxf.new("R2018", setup=True, units=insunits)
-    cl.ensure_linetypes(doc)
+    doc.header["$MEASUREMENT"] = 0 if insunits in (1, 2) else 1  # inches/feet -> acad.lin sizes
+    cl.ensure_linetypes(doc, cl.used_linetypes(cl.load_layers()), replace=True)
     for r in cl.load_layers():
         lay = doc.layers.get(r["layer"]) if doc.layers.has_entry(r["layer"]) else doc.layers.add(r["layer"])
         cl.apply_standard(lay, r)
@@ -281,7 +282,7 @@ def cmd_recreate(args) -> int:
                 place(e, target, reason)
 
     ndim = regenerate_dimensions(dst)
-    cl.ensure_linetypes(dst)
+    cl.ensure_linetypes(dst, cl.used_linetypes(cl.load_layers()))  # in case the import dropped any
 
     # Drop imported non-standard layers that are now empty.
     used = Counter(e.dxf.layer.upper() for e in dst.entitydb.values()

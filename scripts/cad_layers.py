@@ -49,6 +49,41 @@ def used_linetypes(layers: list[dict]) -> list[str]:
     return sorted({r["linetype"].upper() for r in layers} - {"CONTINUOUS"})
 
 
+# Linetype definitions from AutoCAD's acad.lin (inches). acadiso.lin is the same
+# pattern x 25.4 for metric drawings. ezdxf's built-in set has no HIDDEN, so the
+# standard's linetypes are defined here instead of relying on it.
+LINETYPES = {
+    "HIDDEN":  ("Hidden __ __ __ __ __ __ __ __ __", [0.25, -0.125]),
+    "CENTER":  ("Center ____ _ ____ _ ____ _ ____", [1.25, -0.25, 0.25, -0.25]),
+    "DASHED":  ("Dashed __ __ __ __ __ __ __ __", [0.5, -0.25]),
+    "DASHDOT": ("Dash dot __ . __ . __ . __ . __", [0.5, -0.25, 0.0, -0.25]),
+    "PHANTOM": ("Phantom ______  __  __  ______", [1.25, -0.25, 0.25, -0.25, 0.25, -0.25]),
+}
+
+
+def ensure_linetypes(doc, names, replace: bool = False) -> list[str]:
+    """Define any of `names` missing from the drawing; returns the ones added.
+
+    Uses acadiso.lin sizes when $MEASUREMENT is metric (1), acad.lin otherwise,
+    which is what AutoCAD itself picks. replace=True redefines existing ones
+    (only safe in a new drawing, where nothing uses them yet).
+    """
+    scale = 25.4 if doc.header.get("$MEASUREMENT", 1) == 1 else 1.0
+    added = []
+    for name in sorted({n.upper() for n in names} - {"CONTINUOUS", "BYLAYER", "BYBLOCK"}):
+        if name in doc.linetypes:
+            if not replace:
+                continue
+            doc.linetypes.remove(name)
+        if name not in LINETYPES:
+            sys.exit(f"No definition for linetype {name}; add it to LINETYPES in cad_layers.py")
+        desc, elems = LINETYPES[name]
+        elems = [e * scale for e in elems]
+        doc.linetypes.add(name, pattern=[sum(abs(e) for e in elems)] + elems, description=desc)
+        added.append(name)
+    return added
+
+
 def write_out(text: str, out: str | None) -> None:
     if out:
         Path(out).write_text(text, encoding="utf-8", newline="\r\n" if out.lower().endswith((".scr", ".lsp")) else None)
@@ -135,22 +170,15 @@ def need_ezdxf():
         sys.exit("This command needs ezdxf:  pip install ezdxf")
 
 
-def ensure_linetypes(doc) -> None:
-    """Load the standard linetypes. ezdxf's set has CENTER/DASHED/DASHDOT/PHANTOM but no
-    HIDDEN, so HIDDEN is added with the acadiso.lin pattern (mm)."""
-    from ezdxf.tools.standards import setup_linetypes
-    setup_linetypes(doc)
-    if "HIDDEN" not in doc.linetypes:
-        doc.linetypes.add("HIDDEN", pattern=[9.525, 6.35, -3.175], description="Hidden __ __ __ __ __")
-
-
 def cmd_dxf(args) -> None:
     ezdxf = need_ezdxf()
     if not args.output:
         sys.exit("dxf needs -o/--output")
     layers = load_layers(args.group)
     doc = ezdxf.new("R2018", setup=True, units=4)  # 4 = millimetres
-    ensure_linetypes(doc)
+    doc.header["$MEASUREMENT"] = 1  # metric, so linetypes use acadiso.lin sizes
+    # ezdxf's own CENTER etc. are 1/10 of acadiso.lin size; use AutoCAD's
+    ensure_linetypes(doc, used_linetypes(layers), replace=True)
     for r in layers:
         doc.layers.add(
             r["layer"],
@@ -305,10 +333,9 @@ def cmd_fix(args) -> int:
     log: list[str] = []
 
     # 1. linetypes the standard needs
-    have_lt = {lt.dxf.name.upper() for lt in doc.linetypes}
-    if any(r["linetype"].upper() not in have_lt for r in std.values() if r["linetype"].upper() != "CONTINUOUS"):
-        ensure_linetypes(doc)
-        log.append("Loaded standard linetypes (HIDDEN, CENTER, DASHED, ...)")
+    added_lt = ensure_linetypes(doc, used_linetypes(load_layers()))
+    if added_lt:
+        log.append("Defined linetypes: " + ", ".join(added_lt))
 
     def ensure_layer(r):
         lay = doc.layers.get(r["layer"]) if doc.layers.has_entry(r["layer"]) else None
@@ -428,6 +455,8 @@ def cmd_audit(args) -> int:
         lt = lay.dxf.linetype.upper()
         if lt != r["linetype"].upper():
             issues.append(f"linetype {lay.dxf.linetype} (want {r['linetype']})")
+        elif lt != "CONTINUOUS" and lt not in doc.linetypes:
+            issues.append(f"linetype {lay.dxf.linetype} is not defined in the drawing")
         lw = lay.dxf.lineweight
         want = cad_lw(r["lineweight_mm"])
         if lw != want:

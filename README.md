@@ -41,7 +41,7 @@ Source of truth: [references/CAD Layer Colour Reference.xlsx](references/CAD%20L
 
 ## Install
 
-The repo is private, so cloning needs GitHub access (for example after `gh auth login`). Then install the requirements:
+Install the requirements:
 
 ```powershell
 pip install ezdxf opencv-python numpy matplotlib shapely openpyxl

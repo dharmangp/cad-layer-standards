@@ -58,7 +58,7 @@ DWG files work only when the free ODA File Converter is installed. Otherwise ask
 You do the understanding; the scripts do exact geometry.
 
 1. **Look** at the image. Identify walls, openings, doors, windows, furniture, fixtures, electrical symbols, text, and dimension strings.
-2. **Trace**: `python scripts/recreate.py trace PLAN.png` writes `PLAN-trace.json` and `PLAN-overlay.png`. Solid walls show as red regions `R1, R2 ...`; straight lines are numbered (longest first). Open the overlay and match the numbers to the elements.
+2. **Trace**: `python scripts/recreate.py trace PLAN.png` writes `PLAN-trace.json` and `PLAN-overlay.png`. Solid fills (walls, columns) show as red regions `R1, R2 ...`, hatched walls as blue regions `H1, H2 ...` (with holes, windows left out), and straight lines are numbered (longest first). Open the overlay and match the numbers to the elements.
 3. **Scale**: find a dimension string and the two points it spans in pixels, and use `"scale": {"p1": [x,y], "p2": [x,y], "mm": 3600}`. With no dimension, use a known size (door = 900, single bed 900 x 1900) and tell the user the scale is assumed. If the plan carries no dimensions or known objects, ask.
 4. **Describe** the plan in `PLAN.json` in image-pixel coordinates (the format is in [references/plan-json.md](references/plan-json.md)). Reuse traced lines and regions by ID wherever they are right, and add doors, windows, text, symbols and anything the trace missed. Give every element a `layer` or a `category` (bed, sofa, wc, downlight ...). Ignore noise lines from text and dimension ticks.
 5. **Build**: `python scripts/recreate.py build PLAN.json --preview PLAN-built.png` writes `PLAN.dxf`.

@@ -28,6 +28,7 @@
 | `image` | `{"height": px}`. Only needed for px without a trace. |
 | `annotation_scale` | Plot scale for text and dimension sizes (default 100, meaning 1:100). Text defaults to 2.5 mm on paper. |
 | `text_height_mm` | Override the default text height (model mm). |
+| `extra_layers` | Layers the standard lacks, e.g. `[{"layer": "A-STAIR", "aci": 5, "lineweight_mm": 0.25, "description": "stairs"}]` (optional `linetype`). Follow the family rules, and tell the user they extend the standard. |
 
 Lengths such as `thickness`, `depth`, `radius` and `offset` are in the same units as `coords` (pixels when px), so measure them on the image. Keys ending in `_mm` are always millimetres.
 
@@ -46,7 +47,7 @@ Use `A-WALL-CUT` for walls cut by the plan (the usual case) and `A-WALL` for low
 | Type | Keys | Draws |
 |---|---|---|
 | `segments` (no `type`) | `segments: [ids]` | traced lines as LINEs |
-| `region` (no `type`) | `region: "R1"` or `regions: [...]`, `hatch: "solid"`/`true`, `hatch_layer` | traced solid area as a closed outline, optionally hatched (hatch on A-HATCH) |
+| `region` (no `type`) | `region: "R1"`/`"H1"` or `regions: [...]`, `hatch: "solid"`/`true`, `pattern`, `pattern_scale`, `hatch_layer` | traced solid (R) or hatched-wall (H) area as closed outlines (holes included), optionally hatched (on A-HATCH) |
 | `wall` | `points` (centre line), `thickness`, `closed`, `hatch` | wall outline. Segments are merged into one clean outline when shapely is installed. |
 | `column` | `p1`, `p2` (corners), `hatch` (default true) | column outline + ANSI31 hatch |
 | `door` | `hinge`, `jamb` (other side of the opening), `swing_toward` (any point on the side it opens into) | leaf at 90° on A-DOOR, arc on A-DOOR-SWING |

@@ -335,7 +335,7 @@ def cmd_recreate(args) -> int:
 
 
 # ======================================================================= sheet layout + preview
-def add_sheet(doc, size: str, title: str, scale: int | None = None) -> None:
+def add_sheet(doc, size: str, title: str, scale: int | None = None, prefer: int | None = None) -> None:
     from ezdxf import bbox
     msp = doc.modelspace()
     ext = bbox.extents(msp, fast=True)
@@ -347,7 +347,8 @@ def add_sheet(doc, size: str, title: str, scale: int | None = None) -> None:
     vw, vh = w - 2 * margin - 4, h - 2 * margin - tb_h - 4
     need = max(ext.size.x * unit / vw, ext.size.y * unit / vh) * 1.05
     if not scale:
-        scale = next((s for s in SCALES if s >= need), math.ceil(need))
+        # use the scale text and dims were sized for, when the plan fits the sheet at it
+        scale = prefer if prefer and prefer >= need else next((s for s in SCALES if s >= need), math.ceil(need))
     name = f"{size} Plan"
     if "Layout1" in doc.layouts:
         doc.layouts.rename("Layout1", name)
@@ -447,7 +448,7 @@ def merge_segments(segs, ang_tol=2.0, dist_tol=3.0, gap=6.0):
     return out
 
 
-def orthogonalize(pts: list, tol_deg: float = 4.0) -> list:
+def orthogonalize(pts: list, tol_deg: float = 4.0, max_chamfer: float = 16.0) -> list:
     """Make nearly horizontal/vertical polygon edges exactly horizontal/vertical."""
     pts = [list(map(float, p)) for p in pts]
     t = math.tan(math.radians(tol_deg))
@@ -460,6 +461,31 @@ def orthogonalize(pts: list, tol_deg: float = 4.0) -> list:
                 a[1] = b[1] = (a[1] + b[1]) / 2
             elif abs(dx) <= t * abs(dy):
                 a[0] = b[0] = (a[0] + b[0]) / 2
+    # Square off short chamfers left by image processing: a short diagonal edge between a
+    # horizontal and a vertical edge becomes a single right-angle corner.
+    def kind(a, b):
+        return "h" if abs(a[1] - b[1]) < 0.01 else "v" if abs(a[0] - b[0]) < 0.01 else "d"
+    changed = True
+    while changed and len(pts) > 4:
+        changed = False
+        n = len(pts)
+        for i in range(n):
+            a, b = pts[i], pts[(i + 1) % n]
+            if kind(a, b) != "d" or math.dist(a, b) > max_chamfer:
+                continue
+            prev_k = kind(pts[i - 1], a)
+            next_k = kind(b, pts[(i + 2) % n])
+            if {prev_k, next_k} == {"h", "v"}:      # chamfered corner -> right angle
+                pts[i] = [b[0], a[1]] if prev_k == "h" else [a[0], b[1]]
+                del pts[(i + 1) % n]
+            elif prev_k == next_k == "h":          # slanted jog -> step
+                pts.insert(i + 1, [a[0], b[1]])
+            elif prev_k == next_k == "v":
+                pts.insert(i + 1, [b[0], a[1]])
+            else:
+                continue
+            changed = True
+            break
     return [[round(x, 1), round(y, 1)] for x, y in pts]
 
 
@@ -493,6 +519,43 @@ def cmd_trace(args) -> int:
         x, y, bw, bh = cv2.boundingRect(c)
         regions.append({"id": f"R{len(regions) + 1}", "points": poly, "area_px": int(area), "bbox": [x, y, bw, bh]})
 
+    # Hatched walls: areas full of short diagonal strokes (ANSI31-style poche). Windows,
+    # dimension lines and text have no diagonal hatch, so they stay out.
+    hatched = []
+    if not args.no_hatch_walls:
+        L = max(7, int(round(stroke * 4.5)))
+        k45 = np.eye(L, dtype=np.uint8)[::-1].copy()
+        k135 = np.eye(L, dtype=np.uint8)
+        diag = cv2.morphologyEx(ink, cv2.MORPH_OPEN, k45) | cv2.morphologyEx(ink, cv2.MORPH_OPEN, k135)
+        ck = max(5, int(round(stroke * 3.5)))
+        band = cv2.morphologyEx(diag, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (ck, ck)))
+        band = cv2.dilate(band, np.ones((3, 3), np.uint8), iterations=2) &             cv2.morphologyEx(ink, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+        band = cv2.morphologyEx(band, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (ck, ck)))
+        band = cv2.subtract(band, cv2.dilate(thick, np.ones((3, 3), np.uint8), iterations=1))
+        n, lab, st, _ = cv2.connectedComponentsWithStats(band)
+        min_a = 160 * stroke * stroke
+        keep = np.zeros_like(band)
+        for i in range(1, n):
+            x, y, bw, bh, a = st[i]
+            if a >= min_a * 2 or (a >= min_a and max(bw, bh) >= 3 * min(bw, bh)):
+                keep[lab == i] = 255
+        cnts, hier = cv2.findContours(keep, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+        if hier is not None:
+            hier = hier[0]
+            for i, c in enumerate(cnts):
+                if hier[i][3] != -1:
+                    continue  # holes are collected with their parent
+                outer = orthogonalize(cv2.approxPolyDP(c, 1.5, True).reshape(-1, 2).tolist())
+                holes, j = [], hier[i][2]
+                while j != -1:
+                    if cv2.contourArea(cnts[j]) >= min_a:
+                        holes.append(orthogonalize(cv2.approxPolyDP(cnts[j], 1.5, True).reshape(-1, 2).tolist()))
+                    j = hier[j][0]
+                x, y, bw, bh = cv2.boundingRect(c)
+                hatched.append({"id": f"H{len(hatched) + 1}", "points": outer, "holes": holes,
+                                "area_px": int(cv2.contourArea(c)), "bbox": [x, y, bw, bh]})
+        thick = thick | keep
+
     thin = cv2.subtract(ink, cv2.dilate(thick, np.ones((3, 3), np.uint8), iterations=2))
     min_len = args.min_len or max(15, int(0.015 * max(w, h)))
     raw = cv2.HoughLinesP(thin, 1, math.pi / 360, threshold=max(15, min_len // 2),
@@ -511,7 +574,7 @@ def cmd_trace(args) -> int:
     data = {"image": {"file": str(Path(args.image).resolve()), "width": w, "height": h},
             "stroke_px": round(stroke, 2), "wall_px_threshold": wall_px,
             "coords": "image pixels, origin top-left, y down",
-            "regions": regions, "segments": segments}
+            "regions": regions, "hatched_walls": hatched, "segments": segments}
     Path(out).write_text(json.dumps(data, indent=1), encoding="utf-8")
 
     # Overlay: faded source, wall regions in red, numbered segments in blue/green.
@@ -519,9 +582,11 @@ def cmd_trace(args) -> int:
     fill = ov.copy()
     for r in regions:
         cv2.fillPoly(fill, [np.array(r["points"], np.int32)], (60, 60, 230))
+    for r in hatched:
+        cv2.fillPoly(fill, [np.array(r["points"], np.int32)] + [np.array(h, np.int32) for h in r["holes"]], (230, 140, 40))
     ov = cv2.addWeighted(fill, 0.45, ov, 0.55, 0)
     fs = max(0.35, min(w, h) / 2200)
-    for r in regions:
+    for r in regions + hatched:
         x, y, bw, bh = r["bbox"]
         cv2.putText(ov, r["id"], (x, max(12, y - 3)), cv2.FONT_HERSHEY_SIMPLEX, fs * 1.1, (0, 0, 200), 2, cv2.LINE_AA)
     for s in segments:
@@ -536,7 +601,7 @@ def cmd_trace(args) -> int:
     buf.tofile(ov_path)
 
     print(f"Image {w}x{h}px, stroke ~{stroke:.1f}px, wall threshold {wall_px}px")
-    print(f"{len(regions)} solid wall regions, {len(segments)} line segments")
+    print(f"{len(regions)} solid regions (R), {len(hatched)} hatched wall regions (H), {len(segments)} line segments")
     print(f"Trace:   {out}\nOverlay: {ov_path}")
     return 0
 
@@ -683,11 +748,24 @@ def cmd_build(args) -> int:
     fr = Frame(spec, trace, spec_path.parent)
     scale = float(spec.get("annotation_scale", 100))
     doc = new_standard_doc(4)
+    # Layers the standard lacks (e.g. A-STAIR): declared in the plan, reported as extensions.
+    extra = []
+    for xl in spec.get("extra_layers", []):
+        name = xl["layer"].strip().upper()
+        if name in STD:
+            continue
+        r = {"group": "extension", "layer": name, "color_name": xl.get("colour", ""), "aci": int(xl["aci"]),
+             "linetype": xl.get("linetype", "Continuous"), "lineweight_mm": float(xl["lineweight_mm"]),
+             "description": xl.get("description", "extension of the standard")}
+        STD[name] = r
+        cl.ensure_linetypes(doc, [r["linetype"]])
+        cl.apply_standard(doc.layers.add(name), r)
+        extra.append(name)
     setup_dimstyle(doc, scale)
     msp = doc.modelspace()
     text_h = float(spec.get("text_height_mm", 2.5 * scale))
     segs = {s["id"]: s for s in (trace or {}).get("segments", [])}
-    regs = {r["id"]: r for r in (trace or {}).get("regions", [])}
+    regs = {r["id"]: r for r in (trace or {}).get("regions", []) + (trace or {}).get("hatched_walls", [])}
     counts: Counter = Counter()
 
     def A(layer):
@@ -708,12 +786,17 @@ def cmd_build(args) -> int:
                 lay = resolve_layer(el, kind)
                 for rid in el.get("regions", [el.get("region")]):
                     r = regs.get(rid) or sys.exit(f"element {i}: region {rid} not in trace")
-                    pts = [fr.p(p) for p in r["points"]]
-                    msp.add_lwpolyline(pts, close=True, dxfattribs=A(lay))
+                    rings = [[fr.p(p) for p in r["points"]]] + [[fr.p(p) for p in h] for h in r.get("holes", [])]
+                    for ring in rings:
+                        msp.add_lwpolyline(ring, close=True, dxfattribs=A(lay))
                     if el.get("hatch"):
                         hh = msp.add_hatch(dxfattribs=A(std_layer(el.get("hatch_layer", "A-HATCH"))))
-                        hh.paths.add_polyline_path(pts, is_closed=True)
-                        hh.set_solid_fill(color=256) if el["hatch"] == "solid" else hh.set_pattern_fill("ANSI31", scale=scale / 10)
+                        for k, ring in enumerate(rings):
+                            hh.paths.add_polyline_path(ring, is_closed=True, flags=1 if k == 0 else 16)
+                        if el["hatch"] == "solid":
+                            hh.set_solid_fill(color=256)
+                        else:
+                            hh.set_pattern_fill(el.get("pattern", "ANSI31"), scale=float(el.get("pattern_scale", scale / 10)))
             elif kind == "line":
                 msp.add_line(fr.p(el["points"][0]), fr.p(el["points"][1]), dxfattribs=A(resolve_layer(el, kind)))
             elif kind == "polyline":
@@ -805,9 +888,11 @@ def cmd_build(args) -> int:
         bylayer(e)
     out = args.output or str(spec_path.with_suffix(".dxf"))
     if args.sheet != "none":
-        add_sheet(doc, args.sheet, title=spec.get("title", spec_path.stem), scale=args.scale)
+        add_sheet(doc, args.sheet, title=spec.get("title", spec_path.stem), scale=args.scale, prefer=int(scale))
     doc.saveas(out)
     print(f"Built {out}: {sum(counts.values())} objects")
+    if extra:
+        print("Extension layers (not in the reference): " + ", ".join(extra))
     for layer, n in sorted(counts.items()):
         print(f"  {layer:<16} {n:>5}")
     if args.preview:
@@ -837,6 +922,7 @@ def main(argv=None) -> int:
     sp.add_argument("--overlay", help="overlay PNG (default: <image>-overlay.png)")
     sp.add_argument("--min-len", type=int, help="shortest line to keep, px")
     sp.add_argument("--wall-px", type=int, help="minimum wall thickness in px (default: auto)")
+    sp.add_argument("--no-hatch-walls", action="store_true", help="don't look for hatched (poche) walls")
     sp.set_defaults(fn=cmd_trace)
 
     sp = sub.add_parser("build", help="plan JSON -> new DXF on standard layers")
